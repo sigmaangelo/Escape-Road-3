@@ -362,20 +362,7 @@
       });
     }
 
-    function removeLockOverlay() {
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
-      let node;
-      while ((node = walker.nextNode())) {
-        const text = (node.textContent || "").trim();
-        if (!text) {
-          continue;
-        }
-        if (text === "Escape Road 3 is locked." || text === "Escape Road 3 is locked") {
-          node.style.display = "none";
-          node.setAttribute("aria-hidden", "true");
-        }
-      }
-    }
+   
 
     function observeLockOverlay() {
       removeLockOverlay();
