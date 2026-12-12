@@ -3,215 +3,163 @@
 <html lang="en-us">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Escape Road 3">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Escape Road 3</title>
+  <meta name="description" content="Escape Road 3 WebGL build">
   <link rel="icon" href="favicon.ico">
   <link rel="stylesheet" href="styles.css">
-
-  <style>
-    html, body {
-      margin: 0;
-      width: 100%;
-      height: 100%;
-      background: #000;
-      overflow: hidden;
-    }
-
-    #unity-container {
-      width: 100%;
-      height: 100%;
-    }
-
-    #unity-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      background: #000;
-      outline: none;
-    }
-
-    #unity-loading-bar {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    #unity-loading-bar[hidden],
-    #unity-error[hidden] {
-      display: none !important;
-    }
-
-    .loading-panel {
-      width: min(420px, 85vw);
-      color: #fff;
-      font: 16px Arial, sans-serif;
-    }
-
-    .loading-title {
-      font-size: 22px;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    .loading-subtitle {
-      margin-bottom: 12px;
-      color: #ddd;
-    }
-
-    #unity-progress-bar-empty {
-      height: 8px;
-      width: 100%;
-      background: #444;
-      border-radius: 8px;
-      overflow: hidden;
-    }
-
-    #unity-progress-bar-full {
-      height: 100%;
-      width: 0;
-      background: #fff;
-      transition: width .15s linear;
-    }
-
-    #unity-error {
-      position: absolute;
-      left: 5%;
-      right: 5%;
-      bottom: 5%;
-      padding: 14px;
-      color: #fff;
-      background: #8b1d1d;
-      font: 14px/1.45 Arial, sans-serif;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-  </style>
 </head>
 
 <body>
-  <div id="unity-container">
-    <canvas
-      id="unity-canvas"
-      tabindex="-1"
-      aria-label="Escape Road 3 game">
-    </canvas>
+  <div id="unity-container" class="unity-desktop">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
 
     <div id="unity-loading-bar">
+      <div class="loading-backdrop"></div>
+
       <div class="loading-panel">
-        <div class="loading-title">Escape Road 3</div>
-        <div class="loading-subtitle" id="loading-text">
-          Loading game files...
+        <img class="loading-thumb" src="thumb.png" alt="Escape Road 3 thumbnail">
+
+        <div class="loading-copy">
+          <div class="loading-title">Escape Road 3</div>
+          <div class="loading-subtitle" id="loading-text">
+            Loading...
+          </div>
         </div>
+
         <div id="unity-progress-bar-empty">
           <div id="unity-progress-bar-full"></div>
         </div>
       </div>
     </div>
 
+    <div id="unity-warning" hidden></div>
     <div id="unity-error" hidden></div>
   </div>
 
   <script>
     (() => {
-      'use strict';
+      "use strict";
 
-      const build = 'Build';
-      const version = '26040702';
+      const buildUrl = "Build";
+      const productVersion = "26040702";
 
-      const canvas = document.getElementById('unity-canvas');
-      const loading = document.getElementById('unity-loading-bar');
-      const loadingText = document.getElementById('loading-text');
-      const progressBar = document.getElementById('unity-progress-bar-full');
-      const errorBox = document.getElementById('unity-error');
+      const container = document.getElementById("unity-container");
+      const canvas = document.getElementById("unity-canvas");
+      const loadingBar = document.getElementById("unity-loading-bar");
+      const progressBar = document.getElementById("unity-progress-bar-full");
+      const loadingText = document.getElementById("loading-text");
+      const warning = document.getElementById("unity-warning");
+      const errorPanel = document.getElementById("unity-error");
+
+      const loaderUrl =
+        buildUrl + "/escape-road-3-v" +
+        productVersion + ".loader.js";
 
       const config = {
-        dataUrl: `${build}/escape-road-3-v${version}.data.unityweb`,
-        frameworkUrl: `${build}/escape-road-3-v${version}.framework.js.unityweb`,
-        codeUrl: `${build}/escape-road-3-v${version}.wasm.unityweb`,
-        streamingAssetsUrl: 'StreamingAssets',
-        companyName: 'Escape Road 3',
-        productName: 'Escape Road 3',
-        productVersion: version,
+        dataUrl:
+          buildUrl + "/escape-road-3-v" +
+          productVersion + ".data.unityweb",
 
-        decompressionFallback: true,
+        frameworkUrl:
+          buildUrl + "/escape-road-3-v" +
+          productVersion + ".framework.js.unityweb",
 
-        showBanner(message) {
-          console.warn('[Unity]', message);
+        codeUrl:
+          buildUrl + "/escape-road-3-v" +
+          productVersion + ".wasm.unityweb",
+
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Escape Road 3",
+        productName: "Escape Road 3",
+        productVersion: productVersion,
+        autoSyncPersistentDataPath: true,
+
+        showBanner: function(message, type) {
+          warning.hidden = false;
+          warning.textContent = message;
+          warning.className =
+            type === "error"
+              ? "unity-banner error"
+              : "unity-banner warning";
         }
       };
 
-      function fail(message) {
-        loading.hidden = true;
-        errorBox.hidden = false;
-        errorBox.textContent = message;
+      function showError(message) {
+        loadingBar.style.display = "none";
+        errorPanel.hidden = false;
+        errorPanel.textContent = message;
+        errorPanel.className = "unity-banner error";
       }
 
-      function loadUnity() {
-        const loader = document.createElement('script');
+      function startGame() {
+        if (location.protocol === "file:") {
+          showError(
+            "Please open the game through its hosted website."
+          );
+          return;
+        }
 
-        loader.src =
-          `${build}/escape-road-3-v${version}.loader.js`;
+        loadingText.textContent = "Loading game files...";
 
-        loader.async = true;
+        const script = document.createElement("script");
+        script.src = loaderUrl;
+        script.async = true;
 
-        loader.onerror = () => fail(
-          `The Unity loader could not be loaded:\n${loader.src}\n\nCheck that the file exists in the Build folder and that its filename matches exactly.`
-        );
+        script.onerror = function() {
+          showError(
+            "Could not load the Unity loader. Check the Build folder."
+          );
+        };
 
-        loader.onload = () => {
-          if (typeof createUnityInstance !== 'function') {
-            fail(
-              'The Unity loader loaded, but createUnityInstance was not found.'
+        script.onload = function() {
+          if (typeof createUnityInstance !== "function") {
+            showError(
+              "Unity loader loaded, but the Unity startup function is missing."
             );
             return;
           }
 
-          loadingText.textContent = 'Starting Unity...';
+          loadingText.textContent = "Starting Unity...";
 
           createUnityInstance(
             canvas,
             config,
-            (progress) => {
-              const percent = Math.max(
-                0,
-                Math.min(100, Math.round(progress * 100))
-              );
+            function(progress) {
+              const percent = Math.round(progress * 100);
 
-              progressBar.style.width = `${percent}%`;
+              progressBar.style.width = percent + "%";
 
-              loadingText.textContent = percent >= 90
-                ? 'Finishing startup...'
-                : `Loading game files... ${percent}%`;
+              loadingText.textContent =
+                percent >= 90
+                  ? "Finishing startup..."
+                  : "Loading... " + percent + "%";
             }
-          ).then(() => {
-            loading.hidden = true;
+          )
+          .then(function(unityInstance) {
+            window.unityInstance = unityInstance;
+
+            loadingText.textContent = "Ready!";
+            loadingBar.style.display = "none";
+
             canvas.focus();
-          }).catch((error) => {
-            const detail = error && error.message
-              ? error.message
-              : String(error || 'Unknown Unity startup error');
+          })
+          .catch(function(error) {
+            console.error("Unity startup error:", error);
 
-            fail(
-              `Unity could not finish starting.\n\n${detail}\n\nIf this happens around 90%, check the Build file responses and compression settings on the host.`
+            showError(
+              "Unity could not finish starting: " +
+              (error && error.message
+                ? error.message
+                : String(error))
             );
-
-            console.error('Unity startup failed:', error);
           });
         };
 
-        document.body.appendChild(loader);
+        document.body.appendChild(script);
       }
 
-      if (location.protocol === 'file:') {
-        fail(
-          'This game must be opened from its hosted website, not directly as a local file.'
-        );
-      } else {
-        loadUnity();
-      }
+      startGame();
     })();
   </script>
 </body>
